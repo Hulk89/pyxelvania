@@ -1,7 +1,7 @@
 from time import time
 
 import pyxel as px
-from srcs.constants import HEIGHT, YELLOW, BLUE
+from srcs.constants import HEIGHT, YELLOW, BLUE, CYAN, WHITE
 from srcs.vector import Vector2D
 from srcs.base import (
     Sprite,
@@ -68,7 +68,6 @@ class Text(Drawable, Updatable):
             self.stop_update()
 
     def draw(self):
-        # TODO: 마음에 안들어...
         from srcs.state import GameState
 
         draw_pos = GameState.player.pos + Vector2D(-len(self.text.split("\n")[0]) * 2, HEIGHT // 4)
@@ -83,6 +82,10 @@ class Text(Drawable, Updatable):
         self.stop_draw()
         self.stop_update()
 
+
+# =============================================================================
+# 기존 아이템
+# =============================================================================
 
 class KeyObject(_Object):
     def __init__(self, pos):
@@ -148,7 +151,6 @@ class EndGameObject(_AObject):
         Text(" Thank you \nfor playing!", duration=100)
 
 
-
 class NPCObject1(_AObject):
     def __init__(self, pos):
         super().__init__(pos, [Image(48, 16, 8, 8), Image(56, 16, 8, 8)], 0.1)
@@ -169,3 +171,60 @@ class NPCObject2(_AObject):
 
         Text("Thank you!!")
         GameState.player.add_hp(2)
+
+
+# =============================================================================
+# 새 아이템
+# =============================================================================
+
+class WallJumpObject(_AObject):
+    """벽타기 능력 아이템"""
+    def __init__(self, pos):
+        # pyxres에서 (8, 48) ~ (16, 48) 위치에 스프라이트 필요
+        super().__init__(pos, [Image(8, 48, 8, 8), Image(16, 48, 8, 8)], 0.4)
+
+    def update_gamestate(self, state):
+        Text("Wall Jump!!")
+        state["wall_jump"] = True
+
+
+class DashObject(_AObject):
+    """대시 능력 아이템"""
+    def __init__(self, pos):
+        super().__init__(pos, [Image(24, 48, 8, 8), Image(32, 48, 8, 8)], 0.4)
+
+    def update_gamestate(self, state):
+        Text("Dash! [C key]")
+        state["dash"] = True
+
+
+class DownAttackObject(_AObject):
+    """내려찍기 능력 아이템"""
+    def __init__(self, pos):
+        super().__init__(pos, [Image(40, 48, 8, 8), Image(48, 48, 8, 8)], 0.4)
+
+    def update_gamestate(self, state):
+        Text("Down Attack!\n[Down+X in air]")
+        state["down_attack"] = True
+
+
+class DmgUpObject(_AObject):
+    """공격력 업 아이템"""
+    def __init__(self, pos):
+        super().__init__(pos, [Image(56, 48, 8, 8), Image(64, 48, 8, 8)], 0.4)
+
+    def update_gamestate(self, state):
+        Text("Damage UP!")
+        state["damage"] += 1
+
+
+class ShieldObject(_AObject):
+    """보호막 아이템 - 1회 피격 무시"""
+    def __init__(self, pos):
+        super().__init__(pos, [Image(72, 48, 8, 8), Image(80, 48, 8, 8)], 0.3)
+
+    def update_gamestate(self, state):
+        from srcs.state import GameState
+
+        Text("Shield ON!")
+        GameState.player.shield_count += 1

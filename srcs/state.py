@@ -12,10 +12,25 @@ from srcs.constants import (
     ITEM_DBJMP,
     ITEM_MAGICSTICK,
     ITEM_ENDGAME,
+    # 새 아이템
+    ITEM_WALLJUMP,
+    ITEM_DASH,
+    ITEM_DOWNATTACK,
+    ITEM_DMGUP,
+    ITEM_SHIELD,
+    # 기존 적
     ENEMY_1,
     ENEMY_2,
     ENEMY_3,
     ENEMY_4,
+    # 새 적
+    ENEMY_FLYER,
+    ENEMY_SHOOTER,
+    ENEMY_CHARGER,
+    ENEMY_JUMPER,
+    ENEMY_SHIELDER,
+    ENEMY_BOSS1,
+    ENEMY_BOSS2,
 )
 from srcs.objects import (
     EndGameObject,
@@ -27,10 +42,20 @@ from srcs.objects import (
     HeartObject,
     NPCObject1,
     NPCObject2,
+    # 새 아이템
+    WallJumpObject,
+    DashObject,
+    DownAttackObject,
+    DmgUpObject,
+    ShieldObject,
 )
 from srcs.utils import get_tile
 from srcs.vector import Vector2D
-from srcs.enemies import Enemy1, Enemy2, Enemy3, Enemy4
+from srcs.enemies import (
+    Enemy1, Enemy2, Enemy3, Enemy4,
+    EnemyFlyer, EnemyShooter, EnemyCharger, EnemyJumper, EnemyShielder,
+    Boss1, Boss2,
+)
 
 
 class GameState:
@@ -44,29 +69,65 @@ class GameState:
         "slide": False,
         "ckpt_pos": (0, 0),
         "max_bullet": 2,
+        # --- NEW abilities ---
+        "wall_jump": False,
+        "dash": False,
+        "down_attack": False,
     }
     map_state = []
     visited_map = set()
     eaten_item_pos = []
+    # --- NEW: 파괴된 벽 위치 (맵 리로드시에도 유지) ---
+    broken_walls = []
 
 
-# TODO: this function should be here??
 def extract_obj_from_tilemap(b, u, v, w, h):
+    """타일맵에서 오브젝트(적, 아이템, NPC)를 추출해서 게임 오브젝트로 생성"""
     remove_obj = [
-        NPC_1,
-        NPC_2,
-        ITEM_DBJMP,
-        ITEM_SLIDE,
-        ITEM_HEART,
-        ITEM_CKPT,
-        ITEM_KEY,
-        ITEM_MAGICSTICK,
-        ITEM_ENDGAME,
-        ENEMY_1,
-        ENEMY_2,
-        ENEMY_3,
-        ENEMY_4,
+        NPC_1, NPC_2,
+        ITEM_DBJMP, ITEM_SLIDE, ITEM_HEART, ITEM_CKPT,
+        ITEM_KEY, ITEM_MAGICSTICK, ITEM_ENDGAME,
+        # 새 아이템
+        ITEM_WALLJUMP, ITEM_DASH, ITEM_DOWNATTACK, ITEM_DMGUP, ITEM_SHIELD,
+        # 기존 적
+        ENEMY_1, ENEMY_2, ENEMY_3, ENEMY_4,
+        # 새 적
+        ENEMY_FLYER, ENEMY_SHOOTER, ENEMY_CHARGER, ENEMY_JUMPER, ENEMY_SHIELDER,
+        ENEMY_BOSS1, ENEMY_BOSS2,
     ]
+
+    # 타일 -> 생성 함수 매핑
+    tile_to_class = {
+        ITEM_KEY: KeyObject,
+        ITEM_HEART: HeartObject,
+        ITEM_SLIDE: SlideObject,
+        ITEM_DBJMP: DJumpObject,
+        ITEM_CKPT: CKPTObject,
+        ITEM_MAGICSTICK: MagicStickObject,
+        ITEM_ENDGAME: EndGameObject,
+        # 새 아이템
+        ITEM_WALLJUMP: WallJumpObject,
+        ITEM_DASH: DashObject,
+        ITEM_DOWNATTACK: DownAttackObject,
+        ITEM_DMGUP: DmgUpObject,
+        ITEM_SHIELD: ShieldObject,
+        # 기존 적
+        ENEMY_1: Enemy1,
+        ENEMY_2: Enemy2,
+        ENEMY_3: Enemy3,
+        ENEMY_4: Enemy4,
+        # 새 적
+        ENEMY_FLYER: EnemyFlyer,
+        ENEMY_SHOOTER: EnemyShooter,
+        ENEMY_CHARGER: EnemyCharger,
+        ENEMY_JUMPER: EnemyJumper,
+        ENEMY_SHIELDER: EnemyShielder,
+        ENEMY_BOSS1: Boss1,
+        ENEMY_BOSS2: Boss2,
+        # NPC
+        NPC_1: NPCObject1,
+        NPC_2: NPCObject2,
+    }
 
     removes = []
     for cx in range(u // 8, u // 8 + w // 8):
@@ -77,31 +138,8 @@ def extract_obj_from_tilemap(b, u, v, w, h):
                 pos = Vector2D(cx * 8, cy * 8)
                 if pos in GameState.eaten_item_pos:
                     continue
-                if tile == ITEM_KEY:
-                    _ = KeyObject(pos)
-                elif tile == ITEM_HEART:
-                    _ = HeartObject(pos)
-                elif tile == ITEM_SLIDE:
-                    _ = SlideObject(pos)
-                elif tile == ITEM_DBJMP:
-                    _ = DJumpObject(pos)
-                elif tile == ITEM_CKPT:
-                    _ = CKPTObject(pos)
-                elif tile == ITEM_MAGICSTICK:
-                    _ = MagicStickObject(pos)
-                elif tile == ITEM_ENDGAME:
-                    _ = EndGameObject(pos)
-                elif tile == ENEMY_1:
-                    _ = Enemy1(pos)
-                elif tile == ENEMY_2:
-                    _ = Enemy2(pos)
-                elif tile == ENEMY_3:
-                    _ = Enemy3(pos)
-                elif tile == ENEMY_4:
-                    _ = Enemy4(pos)
-                elif tile == NPC_1:
-                    _ = NPCObject1(pos)
-                elif tile == NPC_2:
-                    _ = NPCObject2(pos)
+                cls = tile_to_class.get(tile)
+                if cls:
+                    _ = cls(pos)
 
     return removes
